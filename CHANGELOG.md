@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-20
+
+### Fixed
+- **All API tools**: parameters are now sent as named arguments matching the Kanboard JSON-RPC procedure signatures. Previously positional arguments were silently dropped by the underlying `kanboard` client, so every tool taking parameters failed with "Invalid params".
+- `getAllTasks`: returns both open and closed tasks when `status_id` is omitted (Kanboard's API filters by a single `is_active` value per call).
+- `searchTasks`: removed `category_id`/`owner_id`/`due_date`/`status_id` arguments that Kanboard's `searchTasks` does not accept (the server rejects unknown parameters); filtering is done through Kanboard's search syntax in `query`.
+- `updateSubtask`: resolves the required parent `task_id` from the existing subtask.
+- `setTaskTags`: resolves the required `project_id` (optional explicit argument added).
+- `createTaskFile`: resolves the required `project_id` from the task.
+- `createComment`: defaults `user_id` to the authenticated user (Kanboard requires it).
+- `updateComment`: sends the comment ID under the parameter name `id` expected by Kanboard.
+- `updateLink`: corrected arguments to match Kanboard's `updateLink(link_id, opposite_link_id, label)` signature.
+- `getProjectByName`: sends the project name under the parameter `name` expected by Kanboard.
+- `getProjectActivities`: passes project IDs as the list Kanboard expects.
+- `client.py`: removed dead duplicate exception handling; deterministic API errors (bad parameters, unknown methods, auth failures) now fail fast instead of being retried.
+
+### Changed
+- `KanboardClient.call_api` is now keyword-only, preventing the silent positional-argument bug from recurring.
+
 ## [0.1.0] - 2025-01-17
 
 ### Added

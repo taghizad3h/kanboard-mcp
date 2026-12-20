@@ -61,7 +61,7 @@ def register_tools(mcp: FastMCP, client: KanboardClient) -> None:
             subtask_id: The ID of the subtask to retrieve
         """
         try:
-            subtask = client.call_api("get_subtask", subtask_id)
+            subtask = client.call_api("get_subtask", subtask_id=subtask_id)
             return {
                 "success": True,
                 "data": subtask
@@ -81,7 +81,7 @@ def register_tools(mcp: FastMCP, client: KanboardClient) -> None:
             task_id: The ID of the task to get subtasks for
         """
         try:
-            subtasks = client.call_api("get_all_subtasks", task_id)
+            subtasks = client.call_api("get_all_subtasks", task_id=task_id)
             return {
                 "success": True,
                 "data": subtasks,
@@ -107,7 +107,15 @@ def register_tools(mcp: FastMCP, client: KanboardClient) -> None:
             status: New status of the subtask (0=todo, 1=in progress, 2=done)
         """
         try:
-            subtask_data = {"id": subtask_id}
+            # Kanboard's updateSubtask requires the parent task_id, which is not
+            # an argument of this tool - resolve it from the existing subtask.
+            subtask = client.call_api("get_subtask", subtask_id=subtask_id)
+            if not subtask:
+                return {
+                    "success": False,
+                    "error": f"Subtask {subtask_id} not found"
+                }
+            subtask_data = {"id": subtask_id, "task_id": subtask["task_id"]}
             
             if title is not None:
                 subtask_data["title"] = title
@@ -140,7 +148,7 @@ def register_tools(mcp: FastMCP, client: KanboardClient) -> None:
             subtask_id: The ID of the subtask to remove
         """
         try:
-            success = client.call_api("remove_subtask", subtask_id)
+            success = client.call_api("remove_subtask", subtask_id=subtask_id)
             return {
                 "success": True,
                 "data": {"removed": success}

@@ -20,13 +20,17 @@ def register_tools(mcp: FastMCP, client: KanboardClient) -> None:
         
         Args:
             project_id: The ID of the project to get tasks for
-            status_id: Optional status ID to filter tasks
+            status_id: Task status filter: 1=open, 0=closed. When omitted,
+                both open and closed tasks are returned
         """
         try:
             if status_id is not None:
-                tasks = client.call_api("get_all_tasks", project_id, status_id)
+                tasks = client.call_api("get_all_tasks", project_id=project_id, status_id=status_id)
             else:
-                tasks = client.call_api("get_all_tasks", project_id)
+                # Kanboard filters by a single is_active value (1=open, 0=closed);
+                # merge both to return every task in the project.
+                tasks = (client.call_api("get_all_tasks", project_id=project_id, status_id=1) or []) + \
+                    (client.call_api("get_all_tasks", project_id=project_id, status_id=0) or [])
             
             return {
                 "success": True,
@@ -48,7 +52,7 @@ def register_tools(mcp: FastMCP, client: KanboardClient) -> None:
             task_id: The ID of the task to retrieve
         """
         try:
-            task = client.call_api("get_task", task_id)
+            task = client.call_api("get_task", task_id=task_id)
             return {
                 "success": True,
                 "data": task
@@ -69,7 +73,7 @@ def register_tools(mcp: FastMCP, client: KanboardClient) -> None:
             reference: The reference of the task to retrieve
         """
         try:
-            task = client.call_api("get_task_by_reference", project_id, reference)
+            task = client.call_api("get_task_by_reference", project_id=project_id, reference=reference)
             return {
                 "success": True,
                 "data": task
@@ -106,7 +110,7 @@ def register_tools(mcp: FastMCP, client: KanboardClient) -> None:
             project_id: The ID of the project to get overdue tasks for
         """
         try:
-            tasks = client.call_api("get_overdue_tasks_by_project", project_id)
+            tasks = client.call_api("get_overdue_tasks_by_project", project_id=project_id)
             return {
                 "success": True,
                 "data": tasks,
@@ -260,7 +264,7 @@ def register_tools(mcp: FastMCP, client: KanboardClient) -> None:
             task_id: The ID of the task to open
         """
         try:
-            success = client.call_api("open_task", task_id)
+            success = client.call_api("open_task", task_id=task_id)
             return {
                 "success": True,
                 "data": {"opened": success}
@@ -280,7 +284,7 @@ def register_tools(mcp: FastMCP, client: KanboardClient) -> None:
             task_id: The ID of the task to close
         """
         try:
-            success = client.call_api("close_task", task_id)
+            success = client.call_api("close_task", task_id=task_id)
             return {
                 "success": True,
                 "data": {"closed": success}
@@ -300,7 +304,7 @@ def register_tools(mcp: FastMCP, client: KanboardClient) -> None:
             task_id: The ID of the task to remove
         """
         try:
-            success = client.call_api("remove_task", task_id)
+            success = client.call_api("remove_task", task_id=task_id)
             return {
                 "success": True,
                 "data": {"removed": success}
@@ -315,39 +319,17 @@ def register_tools(mcp: FastMCP, client: KanboardClient) -> None:
     @mcp.tool()
     def searchTasks(
         project_id: int,
-        query: str,
-        category_id: Optional[int] = None,
-        owner_id: Optional[int] = None,
-        due_date: Optional[str] = None,
-        status_id: Optional[int] = None
+        query: str
     ) -> Dict[str, Any]:
         """Search tasks in a project.
         
         Args:
             project_id: The ID of the project to search in
-            query: The search query
-            category_id: Optional category ID to filter
-            owner_id: Optional owner user ID to filter
-            due_date: Optional due date to filter (YYYY-MM-DD format)
-            status_id: Optional status ID to filter
+            query: The search query. Uses Kanboard's search syntax and supports
+                filters inline, e.g. "category:backend assignee:ali status:open"
         """
         try:
-            search_params = {
-                "project_id": project_id,
-                "query": query
-            }
-            
-            # Add optional filters
-            if category_id is not None:
-                search_params["category_id"] = category_id
-            if owner_id is not None:
-                search_params["owner_id"] = owner_id
-            if due_date is not None:
-                search_params["due_date"] = due_date
-            if status_id is not None:
-                search_params["status_id"] = status_id
-            
-            tasks = client.call_api("search_tasks", **search_params)
+            tasks = client.call_api("search_tasks", project_id=project_id, query=query)
             return {
                 "success": True,
                 "data": tasks,

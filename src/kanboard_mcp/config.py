@@ -3,7 +3,7 @@
 import os
 from typing import Optional
 
-from pydantic import BaseModel, Field, validator
+from pydantic import BaseModel, Field, field_validator
 
 
 class KanboardConfig(BaseModel):
@@ -16,7 +16,8 @@ class KanboardConfig(BaseModel):
     verify_ssl: bool = Field(default=True, description="Verify SSL certificates")
     timeout: int = Field(default=30, description="Request timeout in seconds")
     
-    @validator('url')
+    @field_validator('url')
+    @classmethod
     def validate_url(cls, v: str) -> str:
         """Validate that URL is provided and properly formatted."""
         if not v:
@@ -33,14 +34,16 @@ class KanboardConfig(BaseModel):
         
         return v
     
-    @validator('password')
+    @field_validator('password')
+    @classmethod
     def validate_password(cls, v: str) -> str:
         """Validate that API token/password is provided."""
         if not v:
             raise ValueError("API token or password is required")
         return v
     
-    @validator('timeout')
+    @field_validator('timeout')
+    @classmethod
     def validate_timeout(cls, v: int) -> int:
         """Validate timeout value."""
         if v <= 0:
@@ -57,14 +60,16 @@ class MCPServerConfig(BaseModel):
     max_retries: int = Field(default=3, description="Maximum number of API retries")
     retry_delay: float = Field(default=1.0, description="Delay between retries in seconds")
     
-    @validator('max_retries')
+    @field_validator('max_retries')
+    @classmethod
     def validate_max_retries(cls, v: int) -> int:
         """Validate max retries value."""
         if v < 0:
             raise ValueError("Max retries must be non-negative")
         return v
     
-    @validator('retry_delay')
+    @field_validator('retry_delay')
+    @classmethod
     def validate_retry_delay(cls, v: float) -> float:
         """Validate retry delay value."""
         if v < 0:

@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "kanboard-mcp"
-version = "0.1.1"
+version = "0.1.2"
 description = "Model Context Protocol server for Kanboard API"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -41,9 +41,9 @@ dev = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/hoducha/kanboard-mcp"
-Repository = "https://github.com/hoducha/kanboard-mcp"
-Issues = "https://github.com/hoducha/kanboard-mcp/issues"
+Homepage = "https://github.com/taghizad3h/kanboard-mcp"
+Repository = "https://github.com/taghizad3h/kanboard-mcp"
+Issues = "https://github.com/taghizad3h/kanboard-mcp/issues"
 
 [project.scripts]
 kanboard-mcp = "kanboard_mcp.server:main"

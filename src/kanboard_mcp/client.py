@@ -1,7 +1,7 @@
 """Kanboard API client wrapper with error handling and retry logic."""
 
 import time
-from typing import Any, Dict, Optional, Union
+from typing import Any, Dict, Optional
 import logging
 
 import kanboard
@@ -88,73 +88,81 @@ class KanboardClient:
         """Check if client is connected to Kanboard."""
         return self._connected and self._client is not None
     
-    def _execute_with_retry(self, method_name: str, *args, **kwargs) -> Any:
-        """Execute a Kanboard API method with retry logic."""
+    # Kanboard errors that are deterministic: retrying cannot fix them.
+    _FATAL_ERROR_PATTERNS = (
+        "invalid params",
+        "too many arguments",
+        "missing argument",
+        "wrong number of arguments",
+        "unable to find the procedure",
+        "method not found",
+        "unauthorized",
+        "forbidden",
+        "authentication",
+        "invalid credentials",
+        "access denied",
+    )
+
+    def _execute_with_retry(self, method_name: str, **kwargs) -> Any:
+        """Execute a Kanboard API method with retry logic.
+
+        The underlying kanboard library only forwards keyword arguments to the
+        JSON-RPC endpoint, so parameters must be passed by name and must match
+        the Kanboard API procedure signatures exactly.
+        """
         if not self.is_connected():
             self.connect()
-        
+
         last_exception = None
-        
+
         for attempt in range(self.config.server.max_retries + 1):
             try:
                 if not self._client:
                     raise KanboardConnectionError("Client not connected")
-                
+
                 method = getattr(self._client, method_name)
-                result = method(*args, **kwargs)
-                
-                # Log successful call in debug mode
+                result = method(**kwargs)
+
                 if self.config.server.debug:
                     logger.debug(f"API call {method_name} succeeded on attempt {attempt + 1}")
-                
+
                 return result
-                
+
             except kanboard.ClientError as e:
                 last_exception = e
                 logger.warning(f"API error in {method_name} (attempt {attempt + 1}): {e}")
-                
-                # Don't retry on authentication errors
-                if "authentication" in str(e).lower() or "unauthorized" in str(e).lower():
-                    raise KanboardAuthenticationError(f"Authentication failed: {e}")
-                
-                # Don't retry on client errors (4xx)
-                if hasattr(e, 'code') and 400 <= e.code < 500:
-                    raise KanboardAPIError(f"API error: {e}")
-                    
-            except kanboard.ClientError as e:
-                last_exception = e
-                logger.warning(f"Client error in {method_name} (attempt {attempt + 1}): {e}")
-                
-                # Try to reconnect on connection errors
-                try:
-                    self.disconnect()
-                    self.connect()
-                except Exception:
-                    pass
-                    
+
+                message = str(e).lower()
+                if any(pattern in message for pattern in self._FATAL_ERROR_PATTERNS):
+                    raise KanboardAPIError(f"Kanboard API error in {method_name}: {e}")
             except Exception as e:
                 last_exception = e
                 logger.error(f"Unexpected error in {method_name} (attempt {attempt + 1}): {e}")
-            
+
             # Wait before retrying (except on last attempt)
             if attempt < self.config.server.max_retries:
                 time.sleep(self.config.server.retry_delay)
-        
+
         # All retries exhausted
         if last_exception:
             if isinstance(last_exception, kanboard.ClientError):
                 raise KanboardAPIError(f"API call {method_name} failed after {self.config.server.max_retries + 1} attempts: {last_exception}")
-            elif isinstance(last_exception, kanboard.ClientError):
-                raise KanboardConnectionError(f"Connection failed for {method_name} after {self.config.server.max_retries + 1} attempts: {last_exception}")
-            else:
-                raise KanboardClientError(f"Unexpected error in {method_name} after {self.config.server.max_retries + 1} attempts: {last_exception}")
-        
+            raise KanboardClientError(f"Unexpected error in {method_name} after {self.config.server.max_retries + 1} attempts: {last_exception}")
+
         raise KanboardClientError(f"Method {method_name} failed after {self.config.server.max_retries + 1} attempts")
-    
-    def call_api(self, method_name: str, *args, **kwargs) -> Any:
-        """Call a Kanboard API method with error handling and retry logic."""
+
+    def call_api(self, method_name: str, **kwargs) -> Any:
+        """Call a Kanboard API method with error handling and retry logic.
+
+        Args:
+            method_name: Kanboard API method in snake_case (converted to camelCase
+                by the underlying client).
+            **kwargs: Named parameters matching the Kanboard procedure signature.
+                Positional arguments are not supported: the underlying client
+                would silently drop them and the server would reject the call.
+        """
         try:
-            return self._execute_with_retry(method_name, *args, **kwargs)
+            return self._execute_with_retry(method_name, **kwargs)
         except (KanboardClientError, KanboardAPIError, KanboardAuthenticationError):
             raise
         except Exception as e:

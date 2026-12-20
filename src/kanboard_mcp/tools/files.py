@@ -24,7 +24,15 @@ def register_tools(mcp: FastMCP, client: KanboardClient) -> None:
             blob: The file content encoded in base64
         """
         try:
-            file_id = client.call_api("create_task_file", task_id, filename, blob)
+            # Kanboard's createTaskFile requires the project_id; resolve it
+            # from the task the file is attached to.
+            task = client.call_api("get_task", task_id=task_id)
+            if not task:
+                return {
+                    "success": False,
+                    "error": f"Task {task_id} not found"
+                }
+            file_id = client.call_api("create_task_file", project_id=task["project_id"], task_id=task_id, filename=filename, blob=blob)
             return {
                 "success": True,
                 "data": {"file_id": file_id}
@@ -44,7 +52,7 @@ def register_tools(mcp: FastMCP, client: KanboardClient) -> None:
             task_id: The ID of the task to get files for
         """
         try:
-            files = client.call_api("get_all_task_files", task_id)
+            files = client.call_api("get_all_task_files", task_id=task_id)
             return {
                 "success": True,
                 "data": files,
@@ -65,7 +73,7 @@ def register_tools(mcp: FastMCP, client: KanboardClient) -> None:
             file_id: The ID of the file to retrieve
         """
         try:
-            file_info = client.call_api("get_task_file", file_id)
+            file_info = client.call_api("get_task_file", file_id=file_id)
             return {
                 "success": True,
                 "data": file_info
@@ -85,7 +93,7 @@ def register_tools(mcp: FastMCP, client: KanboardClient) -> None:
             file_id: The ID of the file to download
         """
         try:
-            file_content = client.call_api("download_task_file", file_id)
+            file_content = client.call_api("download_task_file", file_id=file_id)
             return {
                 "success": True,
                 "data": {"content": file_content}
@@ -105,7 +113,7 @@ def register_tools(mcp: FastMCP, client: KanboardClient) -> None:
             file_id: The ID of the file to remove
         """
         try:
-            success = client.call_api("remove_task_file", file_id)
+            success = client.call_api("remove_task_file", file_id=file_id)
             return {
                 "success": True,
                 "data": {"removed": success}
@@ -125,7 +133,7 @@ def register_tools(mcp: FastMCP, client: KanboardClient) -> None:
             task_id: The ID of the task to remove all files from
         """
         try:
-            success = client.call_api("remove_all_task_files", task_id)
+            success = client.call_api("remove_all_task_files", task_id=task_id)
             return {
                 "success": True,
                 "data": {"removed": success}

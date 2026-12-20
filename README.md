@@ -40,7 +40,7 @@ pip install kanboard-mcp
 
 ```bash
 # Clone the repository
-git clone https://github.com/hoducha/kanboard-mcp.git
+git clone https://github.com/taghizad3h/kanboard-mcp.git
 cd kanboard-mcp
 
 # Install with uv
@@ -163,7 +163,7 @@ The server provides built-in tools for testing:
 
 ### Tasks
 
-- `getAllTasks(project_id, status_id?)`: Get all tasks for a project
+- `getAllTasks(project_id, status_id?)`: Get all tasks for a project (open and closed tasks unless `status_id` is given: 1=open, 0=closed)
 - `getTask(task_id)`: Get specific task
 - `getTaskByReference(project_id, reference)`: Get task by reference
 - `getOverdueTasks()`: Get all overdue tasks
@@ -173,7 +173,7 @@ The server provides built-in tools for testing:
 - `openTask(task_id)`: Open task
 - `closeTask(task_id)`: Close task
 - `removeTask(task_id)`: Delete task
-- `searchTasks(project_id, query, ...)`: Search tasks
+- `searchTasks(project_id, query)`: Search tasks using Kanboard search syntax, e.g. `category:backend assignee:ali status:open`
 
 ### Comments
 
