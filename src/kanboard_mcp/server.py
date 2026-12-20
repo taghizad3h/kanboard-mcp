@@ -5,7 +5,7 @@ import logging
 import sys
 from typing import Any, Dict, List, Optional, Union
 
-from mcp.server.fastmcp import FastMCP
+from mcp.server.mcpserver import MCPServer
 from dotenv import load_dotenv
 
 from .config import Config, load_config
@@ -43,7 +43,7 @@ class KanboardMCPServer:
         """Initialize the MCP server with configuration."""
         self.config = config
         self.client = create_client(config)
-        self.mcp = FastMCP(config.server.server_name)
+        self.mcp = MCPServer(config.server.server_name)
         
         # Set up logging level
         if config.server.debug:

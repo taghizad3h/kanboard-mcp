@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- Upgraded to the `mcp` v2 SDK: `FastMCP` was renamed to `MCPServer` (`mcp.server.mcpserver`). Dependency is now `mcp>=2.0.0,<3`.
+- Raised `requires-python` to `>=3.11` (required by the mcp v2 SDK).
+- `kanboard` dependency raised to `>=1.1.8`; the client now passes the configured request `timeout` to the library (previously unused, so requests could hang indefinitely).
+
 ## [0.1.2] - 2026-12-20
 
 ### Fixed

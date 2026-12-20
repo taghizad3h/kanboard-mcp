@@ -3,7 +3,7 @@
 from typing import Any, Dict, List, Optional, Union
 import logging
 
-from mcp.server.fastmcp import FastMCP
+from mcp.server.mcpserver import MCPServer
 
 from ..client import KanboardClient, KanboardClientError
 
@@ -11,7 +11,7 @@ from ..client import KanboardClient, KanboardClientError
 logger = logging.getLogger(__name__)
 
 
-def register_tools(mcp: FastMCP, client: KanboardClient) -> None:
+def register_tools(mcp: MCPServer, client: KanboardClient) -> None:
     """Register link-related tools."""
     
     @mcp.tool()

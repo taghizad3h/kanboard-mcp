@@ -22,7 +22,7 @@ This MCP server provides access to 60+ Kanboard API endpoints organized into the
 
 ### Prerequisites
 
-- Python 3.10 or higher
+- Python 3.11 or higher
 - Access to a Kanboard instance with API enabled
 - Kanboard API token
 

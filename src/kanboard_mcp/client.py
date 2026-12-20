@@ -50,6 +50,7 @@ class KanboardClient:
                 password=self.config.kanboard.password,
                 auth_header=self.config.kanboard.auth_header or 'Authorization',
                 insecure=not self.config.kanboard.verify_ssl,
+                timeout=self.config.kanboard.timeout,
             )
             return client
         except Exception as e:
